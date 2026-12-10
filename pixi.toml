@@ -1,0 +1,15 @@
+[workspace]
+name = "eug-rl"
+channels = ["conda-forge"]
+platforms = ["linux-64"]
+
+[dependencies]
+python = "3.12.*"
+
+[pypi-dependencies]
+mjlab = "==1.6.1"
+torch = { version = ">=2.7.0", index = "https://download.pytorch.org/whl/cu128" }
+warp-lang = { version = ">=1.14.0", index = "https://pypi.nvidia.com" }
+
+[tasks]
+train-g1 = "train Mjlab-Velocity-Flat-Unitree-G1 --env.scene.num-envs 1024 --agent.logger tensorboard"
