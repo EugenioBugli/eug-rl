@@ -66,12 +66,13 @@ def make_env_cfg(num_envs=1):
         },
         decimation=4,
         episode_length_s=5.0,
-        auto_reset=False,
+        auto_reset=True,
     )
 
 
 if __name__ == "__main__":
-    env = ManagerBasedRlEnv(make_env_cfg(), device="cuda:0")
+    device = "cuda:0" if torch.cuda.is_available() else "cpu"
+    env = ManagerBasedRlEnv(make_env_cfg(), device=device)
     try:
         obs, _ = env.reset()
         actions = torch.zeros(
