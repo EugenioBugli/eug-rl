@@ -3,6 +3,7 @@ import torch
 from mjlab.envs import ManagerBasedRlEnv, ManagerBasedRlEnvCfg
 from mjlab.envs.mdp.actions import JointPositionActionCfg
 from mjlab.scene import SceneCfg
+from mjlab.sim import SimulationCfg
 from mjlab.terrains import TerrainEntityCfg
 from mjlab.managers.observation_manager import ObservationGroupCfg, ObservationTermCfg
 from mjlab.managers.reward_manager import RewardTermCfg
@@ -34,6 +35,7 @@ def has_fallen(env):
 
 def make_env_cfg(num_envs=1):
     return ManagerBasedRlEnvCfg(
+        sim=SimulationCfg(njmax=150),
         scene=SceneCfg(
             num_envs=num_envs,
             terrain=TerrainEntityCfg(terrain_type="plane"),
