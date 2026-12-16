@@ -39,7 +39,7 @@ if __name__ == "__main__":
     device = "cuda:0" if torch.cuda.is_available() else "cpu"
     T = 24
     N = 1024 if device=="cuda:0" else 8
-    TRAINING = 1000
+    TRAINING = 40
     env = ManagerBasedRlEnv(make_env_cfg(num_envs=N), device=device)
     
     print("Shape test PPO")
@@ -99,11 +99,15 @@ if __name__ == "__main__":
             
         with torch.no_grad():
             last_value = critic(obs)
-            
-            current_obs_stack = torch.stack(current_obs)
-            current_action_stack = torch.stack(current_action)
-            current_log_prob_stack = torch.stack(current_log_prob)
-            current_value_stack = torch.stack(current_value)
-            current_reward_stack = torch.stack(current_reward)
-            current_terminated_stack = torch.stack(current_terminated)
-            current_truncated_stack = torch.stack(current_truncated)
+        
+        current_obs_stack = torch.stack(current_obs)
+        current_action_stack = torch.stack(current_action)
+        current_log_prob_stack = torch.stack(current_log_prob)
+        current_value_stack = torch.stack(current_value)
+        current_reward_stack = torch.stack(current_reward)
+        current_terminated_stack = torch.stack(current_terminated)
+        current_truncated_stack = torch.stack(current_truncated)
+        if i==0:
+            print(f"Iter: {i}: \n obs shape: {current_obs_stack.shape},\n action shape: {current_action_stack.shape},\n log_prob: {current_log_prob_stack.shape},\n value stack {current_value_stack.shape},\n reward stack {current_reward_stack.shape},\n terminated stack {current_terminated_stack.shape},\n truncated stack {current_truncated_stack.shape}")
+        
+        print(f"finished {torch.cat(finished_return)}, length {torch.cat(finished_length)}")
