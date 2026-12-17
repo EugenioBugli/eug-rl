@@ -34,7 +34,29 @@ class Critic(torch.nn.Module):
         two = torch.tanh(self.layer_2(one))
         three = self.layer_3(two).squeeze(-1)
         return three     
-    
+
+def compute_gae(reward, value, terminated, truncated, last_value, gamma=0.99, lambd=0.95):
+    reward = reward + gamma*value*truncated
+    A = torch.zeros_like(reward)
+    next_adv = torch.zeros_like(last_value)
+    next_value = torch.zeros_like(last_value)
+    done = torch.maximum(terminated, truncated)
+    for t in reversed(range(reward.shape[0])):
+        if t == reward.shape[0]-1:
+           next_value = last_value
+        else:    
+           next_value = value[t+1]
+        
+        # delta_t = reward_t + gamma * V(s_{t+1}) - V(s_t)
+        delta = reward[t] + gamma*next_value*(1-done[t]) - value[t]
+        # A_t = delta_t + gamma*lambda * A_{t+1}
+        next_adv = delta + gamma*lambd*(1-done[t])*next_adv
+        A[t] = next_adv
+
+    # A : quanto è andata meglio del previsto aka il peso dell'actor
+    # A + value : quanto vale davvero lo stato aka il target del critic
+    return A, A + value
+
 if __name__ == "__main__":
     device = "cuda:0" if torch.cuda.is_available() else "cpu"
     T = 24
@@ -111,3 +133,5 @@ if __name__ == "__main__":
             print(f"Iter: {i}: \n obs shape: {current_obs_stack.shape},\n action shape: {current_action_stack.shape},\n log_prob: {current_log_prob_stack.shape},\n value stack {current_value_stack.shape},\n reward stack {current_reward_stack.shape},\n terminated stack {current_terminated_stack.shape},\n truncated stack {current_truncated_stack.shape}")
         
         print(f"finished {torch.cat(finished_return)}, length {torch.cat(finished_length)}")
+        finished_return.clear()
+        finished_length.clear()
