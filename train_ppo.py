@@ -62,14 +62,18 @@ if __name__ == "__main__":
     T = 24
     N = 1024 if device=="cuda:0" else 8
     TRAINING = 40
+    EPOCHS = 5
+    NUM_MINI_BATCHES = 4
+    CLIP = 0.2
+    LR = 3e-4
+    VALUE_COEFFICIENT = 0.5
+    ENTROPY_COEFFICIENT = 0.0
+    MAX_GRAD_NORM = 1.0
     env = ManagerBasedRlEnv(make_env_cfg(num_envs=N), device=device)
     
-    print("Shape test PPO")
-    X = torch.zeros(4, 30)
     act = Actor().to(device)
     critic = Critic().to(device)
-    y = act(X) # mean joint commands
-    print(f"Input Actor: {X.shape}, Output Actor {y.shape}")
+    optim = torch.optim.Adam(list(act.parameters()) + list(critic.parameters()), lr=LR)
     
     # PPO
     # do tot steps in N envs with the actual policy (no grad)
@@ -129,9 +133,35 @@ if __name__ == "__main__":
         current_reward_stack = torch.stack(current_reward)
         current_terminated_stack = torch.stack(current_terminated)
         current_truncated_stack = torch.stack(current_truncated)
-        if i==0:
-            print(f"Iter: {i}: \n obs shape: {current_obs_stack.shape},\n action shape: {current_action_stack.shape},\n log_prob: {current_log_prob_stack.shape},\n value stack {current_value_stack.shape},\n reward stack {current_reward_stack.shape},\n terminated stack {current_terminated_stack.shape},\n truncated stack {current_truncated_stack.shape}")
         
+        advantages, returns = compute_gae(current_reward_stack, current_value_stack, current_terminated_stack, current_truncated_stack, last_value)
+        
+        b_obs = current_obs_stack.reshape(-1, 30)          # (T, N, 30) → (T*N, 30)
+        b_action = current_action_stack.reshape(-1, 12)    # (T, N, 12) → (T*N, 12)
+        b_old_log_prob = current_log_prob_stack.reshape(-1)  # (T, N) → (T*N,)
+        b_adv = advantages.reshape(-1)
+        b_returns = returns.reshape(-1)
+        
+        batch_size = T * N
+        minibatch_size = batch_size // NUM_MINI_BATCHES 
+
+        for epoch in range(EPOCHS):
+            # batch size = T*N
+            perm = torch.randperm(batch_size, device=device)
+            for start in range(0, batch_size, minibatch_size):
+                idx = perm[start : start + minibatch_size]
+                
+                dist = act.distribution(b_obs[idx])
+                new_log_prob = dist.log_prob(b_action[idx])
+                ratio = torch.exp(new_log_prob - b_old_log_prob[idx])
+                
+                if i == 0 and epoch == 0 and start == 0:
+                    print(f"ratio min {ratio.min().item()}, max {ratio.max().item()}")
+
+        if i==0:
+            print(f"Iter: {i}: \n obs shape: {current_obs_stack.shape},\n action shape: {current_action_stack.shape},\n log_prob: {current_log_prob_stack.shape},\n value stack {current_value_stack.shape},\n reward stack {current_reward_stack.shape},\n terminated stack {current_terminated_stack.shape},\n truncated stack {current_truncated_stack.shape} \n")
+        
+        print(f"A mean: {advantages.mean()}, std: {advantages.std()} \n Returns mean: {returns.mean()}, std: {returns.std()} ")
         print(f"finished {torch.cat(finished_return)}, length {torch.cat(finished_length)}")
         finished_return.clear()
         finished_length.clear()
