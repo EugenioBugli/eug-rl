@@ -59,6 +59,7 @@ def make_env_cfg(num_envs=1):
                 rel_standing_envs=0.1,
                 rel_heading_envs=0.0,
                 heading_command=False,
+                debug_vis=True,
                 ranges=UniformVelocityCommandCfg.Ranges(
                     lin_vel_x=(-1.0, 1.0),
                     lin_vel_y=(-0.5, 0.5),
