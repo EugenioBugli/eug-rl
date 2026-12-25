@@ -32,7 +32,7 @@ class Actor(torch.nn.Module):
         self.layer_1 = torch.nn.Linear(in_features=obs_dim, out_features=64)
         self.layer_2 = torch.nn.Linear(in_features=64, out_features=64)
         self.layer_3 = torch.nn.Linear(in_features=64, out_features=act_dim)
-        self.log_std = torch.nn.Parameter(torch.full((act_dim,), -1.5))
+        self.log_std = torch.nn.Parameter(torch.zeros(act_dim))  # std iniziale = 1
 
     def forward(self, X):
         one = torch.tanh(self.layer_1(X))

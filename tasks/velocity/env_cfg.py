@@ -4,7 +4,7 @@ import torch
 
 from mjlab.envs import ManagerBasedRlEnv, ManagerBasedRlEnvCfg
 from mjlab.envs.mdp.actions import JointPositionActionCfg
-from mjlab.envs.mdp.events import reset_root_state_uniform
+from mjlab.envs.mdp.events import reset_joints_by_offset, reset_root_state_uniform
 from mjlab.envs.mdp.observations import generated_commands, last_action
 from mjlab.envs.mdp.rewards import action_rate_l2, flat_orientation_l2
 from mjlab.envs.mdp.terminations import time_out
@@ -13,7 +13,7 @@ from mjlab.managers.observation_manager import ObservationGroupCfg, ObservationT
 from mjlab.managers.reward_manager import RewardTermCfg
 from mjlab.managers.termination_manager import TerminationTermCfg
 from mjlab.scene import SceneCfg
-from mjlab.sim import SimulationCfg
+from mjlab.sim import MujocoCfg, SimulationCfg
 from mjlab.tasks.velocity.mdp import (
     UniformVelocityCommandCfg,
     track_angular_velocity,
@@ -35,7 +35,8 @@ from tasks.velocity.terminations import has_fallen
 
 def make_env_cfg(num_envs=1):
     return ManagerBasedRlEnvCfg(
-        sim=SimulationCfg(njmax=150),
+        # 0.005 s * decimation 4 -> policy a 50 Hz
+        sim=SimulationCfg(njmax=150, mujoco=MujocoCfg(timestep=0.005)),
         scene=SceneCfg(
             num_envs=num_envs,
             terrain=TerrainEntityCfg(terrain_type="plane"),
@@ -109,6 +110,13 @@ def make_env_cfg(num_envs=1):
                     },
                     "velocity_range": {},
                 },
+            ),
+            # senza questo i giunti ripartono da qpos0 (gambe tese dentro il pavimento)
+            # e il robot viene sparato in aria a ogni reset
+            "reset_joints": EventTermCfg(
+                func=reset_joints_by_offset,
+                mode="reset",
+                params={"position_range": (0.0, 0.0), "velocity_range": (0.0, 0.0)},
             ),
         },
         terminations={

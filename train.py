@@ -26,7 +26,7 @@ class TrainCfg:
     clip: float = 0.2
     lr: float = 3e-4
     value_coefficient: float = 0.5
-    entropy_coefficient: float = 0.0
+    entropy_coefficient: float = 0.01
     max_grad_norm: float = 1.0
     desired_kl: float = 0.01  # lr adattivo: tiene la KL per minibatch intorno a questo valore
     # logging / checkpoint
@@ -123,7 +123,8 @@ def main(cfg: TrainCfg):
 
             next_obs_dict, reward, terminated, truncated, extras = env.step(action)
 
-            current_reward.append(reward)
+            # clone: mjlab restituisce sempre lo stesso buffer e lo sovrascrive a ogni step
+            current_reward.append(reward.clone())
             # terminated when the robot falls, truncated when you run out of time
             current_terminated.append(terminated.float())
             current_truncated.append(truncated.float())
