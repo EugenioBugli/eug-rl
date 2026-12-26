@@ -13,9 +13,11 @@ from mjlab.managers.observation_manager import ObservationGroupCfg, ObservationT
 from mjlab.managers.reward_manager import RewardTermCfg
 from mjlab.managers.termination_manager import TerminationTermCfg
 from mjlab.scene import SceneCfg
+from mjlab.sensor import ContactMatch, ContactSensorCfg
 from mjlab.sim import MujocoCfg, SimulationCfg
 from mjlab.tasks.velocity.mdp import (
     UniformVelocityCommandCfg,
+    feet_air_time,
     track_angular_velocity,
     track_linear_velocity,
 )
@@ -41,6 +43,19 @@ def make_env_cfg(num_envs=1):
             num_envs=num_envs,
             terrain=TerrainEntityCfg(terrain_type="plane"),
             entities={"robot": make_lite3_robot_cfg()},
+            sensors=(
+                ContactSensorCfg(
+                    name="feet_ground_contact",
+                    primary=ContactMatch(
+                        mode="subtree", pattern=r"(FL|FR|HL|HR)_SHANK", entity="robot"
+                    ),
+                    secondary=ContactMatch(mode="body", pattern="terrain"),
+                    fields=("found", "force"),
+                    reduce="netforce",  # somma tutti i contatti del piede in una forza netta
+                    num_slots=1,
+                    track_air_time=True,  # tempo in aria / a terra per piede (per feet_air_time)
+                ),
+            ),
         ),
         actions={
             "joint_pos": JointPositionActionCfg(
@@ -98,6 +113,19 @@ def make_env_cfg(num_envs=1):
             "ang_vel_xy": RewardTermCfg(func=penalty_ang_vel_xy, weight=-0.05),
             "flat_orientation": RewardTermCfg(func=flat_orientation_l2, weight=-1.0),
             "action_rate": RewardTermCfg(func=action_rate_l2, weight=-0.01),
+            # +1 per ogni piede in aria da 0.05-0.5 s,
+            # attiva solo se il comando è > 0.5 quindi non dovrebbe marciare da fermo
+            "feet_air_time": RewardTermCfg(
+                func=feet_air_time,
+                weight=0.5,
+                params={
+                    "sensor_name": "feet_ground_contact",
+                    "threshold_min": 0.05,
+                    "threshold_max": 0.5,
+                    "command_name": "twist",
+                    "command_threshold": 0.1,
+                },
+            ),
         },
         events={
             "reset_base": EventTermCfg(
