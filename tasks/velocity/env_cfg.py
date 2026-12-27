@@ -47,7 +47,7 @@ def make_env_cfg(num_envs=1):
                 ContactSensorCfg(
                     name="feet_ground_contact",
                     primary=ContactMatch(
-                        mode="subtree", pattern=r"(FL|FR|HL|HR)_SHANK", entity="robot"
+                        mode="body", pattern=r"(FL|FR|HL|HR)_FOOT", entity="robot"
                     ),
                     secondary=ContactMatch(mode="body", pattern="terrain"),
                     fields=("found", "force"),
