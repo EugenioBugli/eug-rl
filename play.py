@@ -10,7 +10,7 @@ from mjlab.envs import ManagerBasedRlEnv
 from mjlab.viewer import NativeMujocoViewer, ViserPlayViewer
 
 from ppo.networks import Actor, ObsNormalizer
-from tasks.velocity.env_cfg import make_env_cfg
+from tasks.stand.env_cfg import make_env_cfg
 
 
 @dataclass
