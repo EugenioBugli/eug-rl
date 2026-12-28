@@ -10,7 +10,7 @@ from mjlab.envs import ManagerBasedRlEnv
 
 from ppo.algorithm import compute_gae, ppo_update
 from ppo.networks import Actor, Critic, ObsNormalizer
-from tasks.velocity.env_cfg import make_env_cfg
+from tasks.stand.env_cfg import make_env_cfg
 
 
 @dataclass
